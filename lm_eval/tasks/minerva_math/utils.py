@@ -278,6 +278,24 @@ REMOVED_EXPRESSIONS = [
 ]
 
 
+def _unwrap_latex_commands(answer: str) -> str:
+    """Remove formatting commands only when their closing brace is known."""
+    # Keep escaped braces as single tokens so they don't change the nesting.
+    parts = re.split(r"(\\(?:text|textbf|overline)\{|\\.|[{}])", answer)
+    stack: list[int | None] = []
+    for i in range(1, len(parts), 2):
+        part = parts[i]
+        if part == "{":
+            stack.append(None)
+        elif part == "}" and stack:
+            opening = stack.pop()
+            if opening is not None:
+                parts[opening] = parts[i] = ""
+        elif part.startswith((r"\text", r"\overline")):
+            stack.append(i)
+    return "".join(parts)
+
+
 def normalize_final_answer(final_answer: str) -> str:
     """Normalize a final answer to a quantitative reasoning question.
 
@@ -307,12 +325,11 @@ def normalize_final_answer(final_answer: str) -> str:
         else:
             final_answer = final_answer.replace(expr, "")
 
-    # Extract answer that is in LaTeX math, is bold,
-    # is surrounded by a box, etc.
-    final_answer = re.sub(r"(.*?)(\$)(.*?)(\$)(.*)", "$\\3$", final_answer)
-    final_answer = re.sub(r"(\\text\{)(.*?)(\})", "\\2", final_answer)
-    final_answer = re.sub(r"(\\textbf\{)(.*?)(\})", "\\2", final_answer)
-    final_answer = re.sub(r"(\\overline\{)(.*?)(\})", "\\2", final_answer)
+    # Match the first math span with the same delimiter on both sides.
+    math_span = re.search(r"(\${1,2})([^$]+)\1", final_answer)
+    if math_span:
+        final_answer = math_span.group(2).strip()
+    final_answer = _unwrap_latex_commands(final_answer)
     final_answer = re.sub(r"(\\boxed\{)(.*)(\})", "\\2", final_answer)
 
     # Normalize shorthand TeX:

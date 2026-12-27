@@ -178,3 +178,29 @@ def test_is_equiv_shorthand_still_works():
 def test_putnam_answer_identical_to_gold_matches(answer):
     putnam_utils = pytest.importorskip("lm_eval.tasks.putnam_axiom.utils")
     assert putnam_utils.is_equiv(answer, answer)
+
+
+@pytest.mark.parametrize(
+    "answer,expected",
+    [
+        ("$$42$$", "42"),
+        ("Answer: $$42$$.", "42"),
+        ("$$\n42\n$$", "42"),
+        ("$12$ or $34$", "12"),
+        (r"$$\text{\frac{1}{2}}$$", r"\frac{1}{2}"),
+        (r"\textbf{\sqrt{2}+1}", r"\sqrt{2}+1"),
+        (r"\overline{a_{1}b_{2}}", "a_{1}b_{2}"),
+        (r"\text{\textbf{a}}+\text{b}", "a+b"),
+        (r"\text{\{x\}}", r"\{x\}"),
+        (r"\text{\frac{1}{2}", r"\text{\frac{1}{2}"),
+    ],
+)
+def test_normalize_math_delimiters_and_wrappers(answer, expected):
+    assert norm(answer) == expected
+
+
+@pytest.mark.parametrize("answer,score", [("$$42$$", 1), ("$$43$$", 0)])
+def test_display_math_exact_match(answer, score):
+    doc = {"answer": "42", "solution": r"\boxed{42}"}
+    response = f"Final Answer: The final answer is {answer}. I hope it is correct."
+    assert minerva_utils.process_results(doc, [response])["exact_match"] == score

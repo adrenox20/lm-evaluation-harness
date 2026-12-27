@@ -101,3 +101,5 @@ If other tasks on this dataset are already supported:
     `01` (#4039)
   - unit-word stripping no longer corrupts LaTeX command names (`\left` -> `\le`, `\infty` -> `\iny`), and
     `\sqrt[n]{...}` survives the sqrt shorthand rule (#4037)
+- version 3.2: preserve display math and nested braces inside `\text`, `\textbf`, and `\overline` when
+  normalizing answers for `exact_match` (#5086).
